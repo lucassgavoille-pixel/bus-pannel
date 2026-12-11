@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bus RP – Panneau, écran, conducteur</title>
+<meta name="claude:search" content="Système de bus pour jeu de rôle avec trois pages synchronisées : panneau lumineux de ligne, écran des arrêts avec annonces vocales en français, et poste du conducteur pour passer à l’arrêt suivant. Ressemble aux afficheurs de bus à LED orange.">
+<style>
+:root{--bg:#f3f4f6;--card:#fff;--text:#111827;--muted:#6b7280;--line:#d1d5db;--accent:#2563eb;--done:#9ca3af;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1115;--card:#1a1d24;--text:#f3f4f6;--muted:#9ca3af;--line:#2d323c;--accent:#60a5fa;--done:#4b5563}}
+:root[data-theme="dark"]{--bg:#0f1115;--card:#1a1d24;--text:#f3f4f6;--muted:#9ca3af;--line:#2d323c;--accent:#60a5fa;--done:#4b5563}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px;max-width:640px;margin-inline:auto}
+.view{display:none}.view.on{display:block}
+h1{font-size:22px;margin:8px 0 14px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 6px}
+a.menu{display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:8px 0;color:var(--text);text-decoration:none;font-weight:700;font-size:18px}
+a.menu small{display:block;font-weight:400;color:var(--muted);font-size:14px;margin-top:2px}
+.panel{background:#000;border:6px solid #333;border-radius:12px;padding:16px;display:flex;align-items:center;gap:16px;min-height:140px;font-family:"Courier New",monospace;color:#ffb000;text-shadow:0 0 8px #ff9000}
+.panel .num{font-size:72px;font-weight:700;border:4px solid currentColor;border-radius:10px;padding:0 14px;line-height:1.2}
+.panel .txt{font-size:34px;font-weight:700;line-height:1.15;text-transform:uppercase;overflow:hidden}
+.panel .sub{font-size:18px;opacity:.85;display:block;font-weight:400}
+.screen{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.head{padding:16px;color:#fff;font-weight:700;font-size:22px}
+.head small{display:block;font-weight:400;opacity:.9;font-size:15px;margin-top:3px}
+.stops{list-style:none;margin:0;padding:10px 16px 12px}
+.stops li{position:relative;padding:9px 0 9px 30px;font-size:19px}
+.stops li::before{content:"";position:absolute;left:5px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:3px solid var(--lc);background:var(--card);z-index:1}
+.stops li::after{content:"";position:absolute;left:10px;top:0;bottom:0;width:3px;background:var(--lc);opacity:.35}
+.stops li:first-child::after{top:50%}.stops li:last-child::after{bottom:50%}
+.stops li.done{color:var(--done)}.stops li.done::before{background:var(--done);border-color:var(--done)}
+.stops li.next{font-weight:700}.stops li.next::before{background:var(--lc)}
+.stops li.here{font-weight:700;color:var(--accent)}.stops li.here::before{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 4px rgba(37,99,235,.25)}
+.big{width:100%;border:0;border-radius:14px;padding:20px;font-size:21px;font-weight:700;color:#fff;background:var(--accent);margin-top:6px}
+.row{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.row button,.row select,.sm{flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:15px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:13px;color:var(--muted)}
+.bar a{color:var(--accent);text-decoration:none}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 3px}
+input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:16px;font-family:inherit}
+textarea{min-height:130px}
+.two{display:grid;grid-template-columns:80px 1fr 64px;gap:8px}
+input[type=color]{padding:2px;height:44px}
+.badge{padding:3px 8px;border-radius:99px;border:1px solid var(--line)}
+</style>
+</head>
+<body>
+
+<div class="bar"><a href="#">← Menu</a><span class="badge" id="sync">Connexion…</span><button class="sm" id="vbtn" style="flex:none;padding:6px 10px">🔇 Voix</button></div>
+
+<section class="view" id="v-menu">
+  <h1>🚌 Bus RP</h1>
+  <p style="color:var(--muted)">Ouvre chaque page sur son propre appareil ou onglet. Elles restent synchronisées.</p>
+  <a class="menu" href="#conducteur">Conducteur<small>Passer à l’arrêt suivant, régler la ligne et les arrêts</small></a>
+  <a class="menu" href="#panneau">Panneau avant<small>Numéro de ligne et destination</small></a>
+  <a class="menu" href="#ecran">Écran intérieur<small>Liste des arrêts et annonces vocales</small></a>
+</section>
+
+<section class="view" id="v-panneau">
+  <div class="panel" id="panel"><div class="num" id="pNum"></div><div class="txt" id="pTxt"></div></div>
+</section>
+
+<section class="view" id="v-ecran">
+  <div class="screen"><div class="head" id="head"></div><ul class="stops" id="stops"></ul></div>
+</section>
+
+<section class="view" id="v-conducteur">
+  <button class="big" id="go"></button>
+  <div class="row"><button id="back">← Arrêt précédent</button><button id="reset">Redémarrer</button></div>
+  <div class="row"><select id="mode">
+    <option value="auto">Panneau : alterne</option>
+    <option value="dest">Panneau : destination</option>
+    <option value="next">Panneau : arrêt suivant</option></select></div>
+  <h2>Réglages</h2>
+  <div class="two">
+    <div><label>Ligne</label><input id="fLine"></div>
+    <div><label>Terminus</label><input id="fDest"></div>
+    <div><label>Couleur</label><input id="fColor" type="color"></div>
+  </div>
+  <label>Arrêts (un par ligne, dans l’ordre)</label>
+  <textarea id="fStops"></textarea>
+  <button class="big" id="apply" style="background:#374151">Appliquer</button>
+</section>
+
+<script>
+var DEF={line:"12",dest:"Gare centrale",color:"#2563eb",stops:["Place du Marché","Mairie","Hôpital","Lycée Victor Hugo","Parc des Sports","Gare centrale"],i:0,stopped:false,mode:"auto",seq:0};
+var S=Object.assign({},DEF),ref=null,lastSeq=null,voiceOn=false,alt=false,filled=false;
+var $=function(id){return document.getElementById(id)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function view(){return(location.hash||"#").slice(1)}
+
+function route(){
+  var v=view();if(["panneau","ecran","conducteur"].indexOf(v)<0)v="menu";
+  ["menu","panneau","ecran","conducteur"].forEach(function(n){$("v-"+n).className="view"+(n===v?" on":"")});
+  $("vbtn").style.display=(v==="ecran"||v==="panneau"||v==="conducteur")?"":"none";
+  if(v==="panneau"||v==="ecran")document.body.style.paddingTop="6px";
+  render();
+}
+window.addEventListener("hashchange",route);
+
+function isEnd(s){return s.i>=s.stops.length}
+function render(){
+  document.documentElement.style.setProperty("--lc",S.color);
+  var last=S.i===S.stops.length-1;
+  $("pNum").textContent=S.line;
+  var showNext=S.mode==="next"||(S.mode==="auto"&&alt);
+  var t;
+  if(isEnd(S))t="Terminus<span class='sub'>Merci d’avoir voyagé avec nous</span>";
+  else if(S.stopped)t=esc(S.stops[S.i])+"<span class='sub'>Arrêt en cours</span>";
+  else if(showNext)t="Prochain arrêt<span class='sub' style='font-size:26px;font-weight:700'>"+esc(S.stops[S.i])+"</span>";
+  else t=esc(S.dest)+"<span class='sub'>Ligne "+esc(S.line)+"</span>";
+  $("pTxt").innerHTML=t;
+  var h=$("head");h.style.background=S.color;
+  if(isEnd(S))h.innerHTML="Terminus<small>Tout le monde descend</small>";
+  else if(S.stopped)h.innerHTML="Arrêt : "+esc(S.stops[S.i])+"<small>Descente et montée des voyageurs</small>";
+  else h.innerHTML="Prochain arrêt : "+esc(S.stops[S.i])+"<small>Direction "+esc(S.dest)+(last?" · terminus":"")+"</small>";
+  $("stops").innerHTML=S.stops.map(function(s,k){
+    var c=k<S.i?"done":k===S.i?(S.stopped?"here":"next"):"";
+    return "<li class='"+c+"'>"+esc(s)+"</li>";
+  }).join("");
+  var b=$("go");
+  if(isEnd(S))b.textContent="Course terminée";
+  else if(S.stopped)b.textContent="Départ → vers "+(S.stops[S.i+1]||"le terminus");
+  else b.textContent="Arrivée à : "+S.stops[S.i];
+  $("mode").value=S.mode;
+  if(!filled){fillForm();filled=true}
+}
+function fillForm(){$("fLine").value=S.line;$("fDest").value=S.dest;$("fColor").value=S.color;$("fStops").value=S.stops.join("\n")}
+
+/* Voix */
+function speak(text){
+  if(!voiceOn||!window.speechSynthesis)return;
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);u.lang="fr-FR";u.rate=.95;
+    var vs=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf("fr")===0});
+    if(vs.length)u.voice=vs[0];
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function announce(s){
+  var txt;
+  if(isEnd(s))txt="Terminus. Tout le monde descend. Merci d’avoir voyagé avec nous.";
+  else if(s.stopped)txt="Arrêt : "+s.stops[s.i]+".";
+  else{
+    var l=s.i===s.stops.length-1;
+    txt=(s.i===0?"Ligne "+s.line+", direction "+s.dest+". ":"")+"Prochain arrêt : "+s.stops[s.i]+(l?", terminus.":".");
+  }
+  speak(txt);
+}
+$("vbtn").onclick=function(){
+  voiceOn=!voiceOn;
+  this.textContent=voiceOn?"🔊 Voix activée":"🔇 Voix";
+  if(voiceOn)speak("Voix activée.");else if(window.speechSynthesis)speechSynthesis.cancel();
+};
+
+/* Synchronisation */
+function receive(d){
+  var first=lastSeq===null;
+  S=Object.assign({},DEF,d);
+  var changed=d.seq!==lastSeq;lastSeq=d.seq;
+  render();
+  if(changed&&!first)announce(S);
+}
+function save(patch){
+  S=Object.assign({},S,patch,{seq:Date.now()});
+  if(ref){
+    ref.set(S).catch(function(){$("sync").textContent="Écriture refusée"});
+  }else{lastSeq=S.seq;render();announce(S)}
+}
+async function init(){
+  var timer=setTimeout(function(){if(!ref)$("sync").textContent="Hors ligne (cet appareil)"},10000);
+  try{
+    var db=window.claude&&claude.use?await claude.use("db"):null;
+    if(!db){$("sync").textContent="Hors ligne (cet appareil)";return}
+    ref=db.doc("bus/state");
+    ref.onSnapshot(function(snap){
+      clearTimeout(timer);
+      $("sync").textContent="Synchronisé";
+      if(snap.exists)receive(snap.data());
+      else render();
+    },function(){$("sync").textContent="Erreur de synchro"});
+  }catch(e){$("sync").textContent="Hors ligne (cet appareil)"}
+}
+
+/* Conducteur */
+$("go").onclick=function(){
+  if(isEnd(S))return;
+  if(!S.stopped)save({stopped:true});else save({stopped:false,i:S.i+1});
+};
+$("back").onclick=function(){
+  if(S.stopped)save({stopped:false});
+  else if(S.i>0)save({i:S.i-1,stopped:false});
+};
+$("reset").onclick=function(){save({i:0,stopped:false})};
+$("mode").onchange=function(){save({mode:this.value})};
+$("apply").onclick=function(){
+  var st=$("fStops").value.split("\n").map(function(s){return s.trim()}).filter(Boolean);
+  if(!st.length)return;
+  save({line:$("fLine").value.trim()||"?",dest:$("fDest").value.trim()||st[st.length-1],color:$("fColor").value,stops:st,i:0,stopped:false});
+};
+setInterval(function(){alt=!alt;if(S.mode==="auto")render()},3000);
+route();init();
+</script>
+</body>
+</html>
